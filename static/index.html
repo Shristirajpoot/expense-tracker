@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <meta name="description" content="Track your personal expenses easily. Filter, sort, and summarize your spending." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">₹</span>
+        <span class="logo-text">ExpenseTracker</span>
+      </div>
+      <div id="header-total" class="header-total">Loading…</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Add Expense Form -->
+    <section class="card form-card" aria-label="Add new expense">
+      <h2 class="card-title">Add Expense</h2>
+
+      <div id="form-alert" class="alert hidden" role="alert"></div>
+
+      <form id="expense-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="amount">Amount (₹)</label>
+          <div class="input-prefix-wrap">
+            <span class="input-prefix">₹</span>
+            <input id="amount" name="amount" type="number" min="0.01" step="0.01"
+              placeholder="0.00" required />
+          </div>
+          <span class="field-error" id="amount-err"></span>
+        </div>
+
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" name="category" required>
+            <option value="" disabled selected>Select category</option>
+            <option>Food &amp; Dining</option>
+            <option>Transportation</option>
+            <option>Shopping</option>
+            <option>Entertainment</option>
+            <option>Health &amp; Medical</option>
+            <option>Utilities</option>
+            <option>Housing</option>
+            <option>Education</option>
+            <option>Travel</option>
+            <option>Subscriptions</option>
+            <option>Others</option>
+          </select>
+          <span class="field-error" id="category-err"></span>
+        </div>
+
+        <div class="field">
+          <label for="description">Description</label>
+          <input id="description" name="description" type="text"
+            placeholder="What did you spend on?" required maxlength="200" />
+          <span class="field-error" id="description-err"></span>
+        </div>
+
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" required />
+          <span class="field-error" id="date-err"></span>
+        </div>
+
+        <button id="submit-btn" type="submit" class="btn btn-primary">
+          <span id="btn-label">Add Expense</span>
+          <span id="btn-spinner" class="spinner hidden"></span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Expenses List -->
+    <section class="card list-card" aria-label="Expense list">
+      <div class="list-header">
+        <h2 class="card-title">Expenses</h2>
+        <div class="controls">
+          <select id="filter-category" aria-label="Filter by category">
+            <option value="">All categories</option>
+          </select>
+          <button id="sort-btn" class="btn btn-secondary" title="Toggle sort">
+            📅 Newest First
+          </button>
+          <button id="refresh-btn" class="btn btn-ghost" title="Refresh">↻</button>
+        </div>
+      </div>
+
+      <!-- Summary bar -->
+      <div class="summary-bar">
+        <div class="summary-item">
+          <span class="summary-label">Showing</span>
+          <span id="count-label" class="summary-value">—</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Total</span>
+          <span id="total-label" class="summary-value highlight">—</span>
+        </div>
+      </div>
+
+      <!-- Category breakdown -->
+      <div id="category-breakdown" class="breakdown hidden"></div>
+
+      <div id="list-alert" class="alert hidden" role="alert"></div>
+
+      <div id="loading" class="loading-state">
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
+
+      <div id="empty-state" class="empty-state hidden">
+        <div class="empty-icon">💸</div>
+        <p>No expenses yet. Add your first one!</p>
+      </div>
+
+      <div id="table-wrap" class="table-wrap hidden">
+        <table id="expense-table" aria-label="List of expenses">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th class="text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="expense-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">Built for Fenmo Technical Assessment</footer>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
