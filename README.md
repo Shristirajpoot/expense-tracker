@@ -2,8 +2,8 @@
 
 A minimal full-stack expense tracking application built as part of the Fenmo Technical Assessment.
 
-**Live Demo:** [https://expense-tracker-fenmo.onrender.com](https://expense-tracker-fenmo.onrender.com)  
-**Repository:** [https://github.com/your-username/expense-tracker](https://github.com/your-username/expense-tracker)
+**Live Demo:** [https://expense-tracker-bx21.onrender.com](https://expense-tracker-bx21.onrender.com)  
+**Repository:** [https://github.com/Shristirajpoot/expense-tracker](https://github.com/Shristirajpoot/expense-tracker)
 
 ---
 
