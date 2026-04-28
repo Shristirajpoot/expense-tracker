@@ -9,13 +9,19 @@ A minimal full-stack expense tracking application built as part of the Fenmo Tec
 
 ## Features
 
-- Add expenses with amount, category, description, and date
-- View all expenses in a sortable table (newest-first by default)
-- Filter by category
-- Live total of currently visible expenses
-- Per-category spending breakdown
-- Handles retries / double-submits safely via **idempotency keys**
-- Loading, error, and empty states throughout the UI
+| Feature | Details |
+|---|---|
+| Add expenses | Amount, category, description, date — with full validation |
+| View expenses | Sortable table, newest-first by default |
+| Filter by category | Dropdown synced from live `/categories` endpoint |
+| Date range filter | `date_from` / `date_to` query params + UI inputs |
+| Running total | Updates live as filters change |
+| Delete expense | Trash icon per row, confirmation modal |
+| Spending chart | Doughnut chart with category % breakdown |
+| CSV export | One-click download of the current filtered list |
+| Per-category summary | `GET /expenses/summary` API + UI chip breakdown |
+| Retry-safe submissions | Idempotency keys prevent duplicate records |
+| Loading & error states | Skeletons, toasts, inline field errors |
 
 ---
 
@@ -24,95 +30,90 @@ A minimal full-stack expense tracking application built as part of the Fenmo Tec
 | Layer | Choice | Reason |
 |---|---|---|
 | Backend | **FastAPI** (Python) | Fast to build, async, auto-generates OpenAPI docs |
-| Persistence | **SQLite** | Zero-config, file-based, perfectly adequate for this scale |
+| Persistence | **SQLite (WAL mode)** | Zero-config, file-based; WAL gives better concurrent reads |
 | Frontend | **Vanilla JS + HTML/CSS** | No build step, no dependencies, runs anywhere |
+| Charts | **Chart.js (CDN)** | Lightweight, zero-config doughnut chart |
 
 ---
 
 ## Key Design Decisions
 
 ### Money Handling
-Monetary amounts are stored as **integers in paise** (1 INR = 100 paise) in the SQLite database. This avoids all floating-point precision issues. Python's `Decimal` type is used throughout the backend for arithmetic. The API returns amounts as strings (e.g. `"250.50"`) to preserve precision across the wire. The frontend uses `Intl.NumberFormat` for locale-aware display.
+Amounts are stored as **integers in paise** (1 INR = 100 paise). This eliminates all floating-point precision issues. Python's `Decimal` type is used throughout the backend. The API returns amounts as strings (e.g. `"250.50"`) to preserve precision across the wire. The frontend uses `Intl.NumberFormat` for locale-aware display.
 
 ### Idempotency
-Every POST `/expenses` request accepts an optional `X-Idempotency-Key` header. The server stores the response keyed to this value; if the same key is received again, it returns the cached response without creating a duplicate. On the frontend, a UUID is generated when the form resets and sent with every submission. After a successful submit the key is rotated, so only true retries (button double-click, network retry) are deduplicated — not separate valid submissions.
+Every `POST /expenses` request accepts an optional `X-Idempotency-Key` header. The server caches the response; retrying with the same key returns the cached response without inserting a duplicate. On the frontend, a UUID is generated per form session and rotated **only on success** — so double-clicks and network retries are safely deduplicated without blocking fresh submissions.
 
-### Persistence Choice (SQLite)
-SQLite fits this use case well: single-server deployment, low concurrent write volume, and no need for a separate DB process. For a production multi-server scenario, I would swap to PostgreSQL with minimal schema changes.
+### SQLite + WAL Mode
+`PRAGMA journal_mode=WAL` allows concurrent readers alongside a writer, avoiding the default exclusive-lock behaviour. Indexed on `date DESC` and `LOWER(category)` for the most common query patterns.
+
+### Structured Logging
+Every HTTP request is logged as a JSON line with `req_id`, `method`, `path`, `status`, and `ms`. This makes logs grep-able and ready for ingestion by any log aggregator.
 
 ### No ORM
-Raw `sqlite3` (stdlib) is used intentionally. For this small schema, an ORM adds more abstraction than value. The queries are simple, explicit, and easy to audit.
-
----
-
-## Trade-offs (due to timebox)
-
-- **No authentication** — Out of scope for a single-user personal finance tool in this exercise
-- **SQLite** — Won't horizontally scale, but appropriate here
-- **No pagination** — Acceptable for personal use at this scale; would add for production
-- **No real-time updates** — Page refresh / explicit refresh button instead of WebSockets
-
----
-
-## Running Locally
-
-```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Start the server
-uvicorn main:app --reload
-
-# 3. Open browser at http://localhost:8000
-```
-
-### Running Tests
-
-```bash
-pip install pytest httpx
-pytest test_main.py -v
-```
+Raw `sqlite3` (stdlib) is used intentionally. For this small, explicit schema an ORM adds abstraction without value. Queries are easy to audit and optimise.
 
 ---
 
 ## API Reference
 
 ### `POST /expenses`
-Create a new expense.
-
-**Headers:** `X-Idempotency-Key: <uuid>` (optional but recommended)
-
-**Body:**
-```json
-{
-  "amount": 250.50,
-  "category": "Food & Dining",
-  "description": "Lunch at cafe",
-  "date": "2024-01-15"
-}
-```
-
-**Response `201`:**
-```json
-{
-  "id": "uuid",
-  "amount": "250.50",
-  "category": "Food & Dining",
-  "description": "Lunch at cafe",
-  "date": "2024-01-15",
-  "created_at": "2024-01-15T08:30:00+00:00"
-}
-```
+Create a new expense. Idempotent with `X-Idempotency-Key`.
 
 ### `GET /expenses`
-List all expenses.
+| Param | Description |
+|---|---|
+| `category` | Filter (case-insensitive) |
+| `sort=date_desc` | Newest first |
+| `date_from` | Inclusive start date `YYYY-MM-DD` |
+| `date_to` | Inclusive end date `YYYY-MM-DD` |
 
-**Query params:**
-- `category` — Filter by category (case-insensitive)
-- `sort=date_desc` — Sort newest first
+### `DELETE /expenses/{id}`
+Delete by ID. Returns `204` or `404`.
+
+### `GET /expenses/summary`
+Per-category totals: `[{category, total, count}]`. Accepts same `date_from`/`date_to` params.
 
 ### `GET /categories`
-Returns list of distinct categories used so far.
+Distinct categories from existing expenses.
+
+### `GET /health`
+Liveness probe — confirms DB is reachable.
+
+---
+
+## Validation Rules
+
+- Amount must be positive, ≤ 2 decimal places, ≤ ₹1,00,00,000
+- Date cannot be in the future
+- Category and description cannot be blank (whitespace stripped)
+
+---
+
+## Trade-offs (timebox)
+
+- **No authentication** — out of scope for a single-user personal tool
+- **No pagination** — acceptable at personal scale; trivial to add with `LIMIT`/`OFFSET`
+- **No real-time updates** — refresh button instead of WebSockets
+- **SQLite** — won't horizontally scale; would swap to PostgreSQL for multi-server
+
+---
+
+## Running Locally
+
+```bash
+pip install -r requirements.txt
+uvicorn main:app --reload
+# Open http://localhost:8000
+```
+
+### Tests
+
+```bash
+pip install pytest httpx
+pytest test_main.py -v
+# 30+ tests covering create, list, filter, sort, delete, summary, idempotency, edge cases
+```
 
 ---
 
@@ -120,14 +121,13 @@ Returns list of distinct categories used so far.
 
 ```
 .
-├── main.py          # FastAPI app — API routes + static file serving
+├── main.py            # FastAPI: routes, DB, idempotency, logging
+├── test_main.py       # Integration tests (pytest + TestClient)
 ├── requirements.txt
-├── Procfile         # Render / Heroku start command
-├── render.yaml      # Render deployment config
-├── test_main.py     # Integration tests (pytest)
-├── static/
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
-└── README.md
+├── Procfile           # Render / Heroku start command
+├── render.yaml        # Render deployment config
+└── static/
+    ├── index.html     # Single-page UI
+    ├── style.css      # Dark-mode design system
+    └── app.js         # Fetch, render, chart, CSV export
 ```

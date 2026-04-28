@@ -7,6 +7,8 @@
   <meta name="description" content="Track your personal expenses easily. Filter, sort, and summarize your spending." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -91,8 +93,18 @@
           <button id="sort-btn" class="btn btn-secondary" title="Toggle sort">
             📅 Newest First
           </button>
+          <button id="export-btn" class="btn btn-ghost" title="Export CSV">⬇ CSV</button>
           <button id="refresh-btn" class="btn btn-ghost" title="Refresh">↻</button>
         </div>
+      </div>
+
+      <!-- Date range filter -->
+      <div class="date-range-bar">
+        <label class="date-range-label">Date range:</label>
+        <input id="date-from" type="date" class="date-range-input" aria-label="From date" />
+        <span class="date-range-sep">→</span>
+        <input id="date-to" type="date" class="date-range-input" aria-label="To date" />
+        <button id="clear-dates-btn" class="btn btn-ghost btn-sm" title="Clear dates">✕</button>
       </div>
 
       <!-- Summary bar -->
@@ -107,7 +119,7 @@
         </div>
       </div>
 
-      <!-- Category breakdown -->
+      <!-- Category breakdown chips -->
       <div id="category-breakdown" class="breakdown hidden"></div>
 
       <div id="list-alert" class="alert hidden" role="alert"></div>
@@ -131,13 +143,35 @@
               <th>Category</th>
               <th>Description</th>
               <th class="text-right">Amount</th>
+              <th class="text-right">Action</th>
             </tr>
           </thead>
           <tbody id="expense-tbody"></tbody>
         </table>
       </div>
     </section>
+
+    <!-- Spending Chart -->
+    <section class="card chart-card" aria-label="Spending breakdown chart">
+      <h2 class="card-title">Spending Breakdown</h2>
+      <div class="chart-wrap">
+        <canvas id="spending-chart" aria-label="Spending by category doughnut chart"></canvas>
+        <div id="chart-legend" class="chart-legend"></div>
+      </div>
+      <div id="chart-empty" class="chart-empty hidden">No data to display</div>
+    </section>
   </main>
+
+  <!-- Confirm delete modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Confirm delete">
+    <div class="modal">
+      <p class="modal-msg">Delete this expense?</p>
+      <div class="modal-actions">
+        <button id="modal-confirm" class="btn btn-danger">Delete</button>
+        <button id="modal-cancel" class="btn btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <footer class="footer">Built for Fenmo Technical Assessment</footer>
 
