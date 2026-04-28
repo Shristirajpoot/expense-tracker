@@ -81,9 +81,16 @@ body {
   padding: 32px 24px;
   display: grid;
   grid-template-columns: 360px 1fr;
+  grid-template-areas:
+    "form list"
+    "form chart";
   gap: 24px;
   position: relative; z-index: 1;
+  align-items: start;
 }
+.form-card  { grid-area: form; }
+.list-card  { grid-area: list; }
+.chart-card { grid-area: chart; }
 
 /* ── Cards ───────────────────────────────────────── */
 .card {
@@ -288,7 +295,14 @@ tbody td { padding: 14px; font-size: 0.9rem; vertical-align: middle; }
 
 /* ── Responsive ───────────────────────────────────── */
 @media (max-width: 900px) {
-  .main { grid-template-columns: 1fr; padding: 20px 16px; }
+  .main {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "form"
+      "list"
+      "chart";
+    padding: 20px 16px;
+  }
   .form-card { position: static; }
   .controls { margin-left: 0; }
   .list-header { flex-direction: column; align-items: flex-start; }
@@ -342,7 +356,6 @@ tbody td { padding: 14px; font-size: 0.9rem; vertical-align: middle; }
 .date-range-sep { color: var(--text-faint); font-size: 0.85rem; }
 
 /* ── Chart card ────────────────────────────────────── */
-.chart-card { grid-column: 1 / -1; }
 .chart-wrap {
   display: flex; align-items: center; gap: 40px; flex-wrap: wrap;
 }
@@ -359,6 +372,5 @@ tbody td { padding: 14px; font-size: 0.9rem; vertical-align: middle; }
 .chart-empty { color: var(--text-faint); font-size: 0.9rem; padding: 32px 0; text-align: center; }
 
 @media (max-width: 900px) {
-  .chart-card { grid-column: 1; }
   #spending-chart { max-width: 180px; max-height: 180px; }
 }
